@@ -276,8 +276,12 @@ static void onStreamParamChanged(
                      data->rawFormat.size.width,
                      data->rawFormat.size.height);
 
-    data->hasFormat = TRUE;
-    fp_pw_thread_loop_signal(pw.loop, TRUE);
+    // Only connectStream waits for the initial format and calls accept.
+    // Waiting for another accept on renegotiation would block frame delivery.
+    if (!data->hasFormat) {
+        data->hasFormat = TRUE;
+        fp_pw_thread_loop_signal(pw.loop, TRUE);
+    }
 }
 
 static void onStreamProcess(void *userdata) {
