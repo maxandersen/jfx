@@ -784,6 +784,20 @@ WindowContextTop::WindowContextTop(jobject _jwindow, WindowContext* _owner, long
     glass_configure_window_transparency(gtk_widget, frame_type == TRANSPARENT);
     gtk_window_set_title(GTK_WINDOW(gtk_widget), "");
 
+    // Glass paints the whole surface. GTK's client-side shadow otherwise
+    // puts visible JavaFX controls outside the window's input area.
+    if (!GDK_IS_X11_DISPLAY(gdk_display_get_default()) && frame_type == TITLED) {
+        gtk_style_context_add_class(gtk_widget_get_style_context(gtk_widget), "glass-wayland");
+        static GtkCssProvider *style = nullptr;
+        if (style == nullptr) {
+            style = gtk_css_provider_new();
+            gtk_css_provider_load_from_data(style,
+                "window.glass-wayland.csd > decoration { box-shadow: none; margin: 0; border: none; }", -1, NULL);
+            gtk_style_context_add_provider_for_screen(gdk_screen_get_default(), GTK_STYLE_PROVIDER(style),
+                    GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+        }
+    }
+
     if (frame_type != TITLED) {
         gtk_window_set_decorated(GTK_WINDOW(gtk_widget), FALSE);
     } else {

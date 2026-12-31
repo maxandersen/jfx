@@ -598,7 +598,9 @@ glass_gdk_mouse_devices_grab(GdkWindow *gdkWindow) {
 
 gboolean
 glass_gdk_mouse_devices_grab_with_cursor(GdkWindow *gdkWindow, GdkCursor *cursor, gboolean owner_events) {
-    if (disableGrab) {
+    // Wayland routes pointer events to the popup surface. An owner-events
+    // grab can redirect them to the parent using popup-local coordinates.
+    if (disableGrab || (owner_events && !GDK_IS_X11_WINDOW(gdkWindow))) {
         return TRUE;
     }
 
