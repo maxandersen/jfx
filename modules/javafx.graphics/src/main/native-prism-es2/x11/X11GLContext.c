@@ -167,6 +167,37 @@ JNIEXPORT jlong JNICALL Java_com_sun_prism_es2_X11GLContext_nInitialize
     ctxInfo->display = display;
     ctxInfo->context = ctx;
 
+    loadLinuxGLFunctions(ctxInfo);
+
+    if (isExtensionSupported(ctxInfo->glxExtensionStr,
+            "GLX_SGI_swap_control")) {
+        ctxInfo->glXSwapIntervalSGI = (PFNGLXSWAPINTERVALSGIPROC)
+                dlsym(RTLD_DEFAULT, "glXSwapIntervalSGI");
+
+        if (ctxInfo->glXSwapIntervalSGI == NULL) {
+            ctxInfo->glXSwapIntervalSGI = (PFNGLXSWAPINTERVALSGIPROC)
+                glXGetProcAddress((const GLubyte *)"glXSwapIntervalSGI");
+        }
+
+    }
+
+    // initialize platform states and properties to match
+    // cached states and properties
+    if (ctxInfo->glXSwapIntervalSGI != NULL) {
+        ctxInfo->glXSwapIntervalSGI(0);
+    }
+    ctxInfo->state.vSyncEnabled = JNI_FALSE;
+    ctxInfo->vSyncRequested = vSyncRequested;
+
+    initState(ctxInfo);
+
+    // Release context once we are all done
+    glXMakeCurrent(display, None, NULL);
+
+    return ptr_to_jlong(ctxInfo);
+}
+
+void loadLinuxGLFunctions(ContextInfo *ctxInfo) {
     /* set function pointers */
     ctxInfo->glActiveTexture = (PFNGLACTIVETEXTUREPROC)
             dlsym(RTLD_DEFAULT, "glActiveTexture");
@@ -268,33 +299,6 @@ JNIEXPORT jlong JNICALL Java_com_sun_prism_es2_X11GLContext_nInitialize
             dlsym(RTLD_DEFAULT,"glRenderbufferStorageMultisample");
     ctxInfo->glBlitFramebuffer = (PFNGLBLITFRAMEBUFFERPROC)
             dlsym(RTLD_DEFAULT,"glBlitFramebuffer");
-
-    if (isExtensionSupported(ctxInfo->glxExtensionStr,
-            "GLX_SGI_swap_control")) {
-        ctxInfo->glXSwapIntervalSGI = (PFNGLXSWAPINTERVALSGIPROC)
-                dlsym(RTLD_DEFAULT, "glXSwapIntervalSGI");
-
-        if (ctxInfo->glXSwapIntervalSGI == NULL) {
-            ctxInfo->glXSwapIntervalSGI = (PFNGLXSWAPINTERVALSGIPROC)
-                glXGetProcAddress((const GLubyte *)"glXSwapIntervalSGI");
-        }
-
-    }
-
-    // initialize platform states and properties to match
-    // cached states and properties
-    if (ctxInfo->glXSwapIntervalSGI != NULL) {
-        ctxInfo->glXSwapIntervalSGI(0);
-    }
-    ctxInfo->state.vSyncEnabled = JNI_FALSE;
-    ctxInfo->vSyncRequested = vSyncRequested;
-
-    initState(ctxInfo);
-
-    // Release context once we are all done
-    glXMakeCurrent(display, None, NULL);
-
-    return ptr_to_jlong(ctxInfo);
 }
 
 /*
