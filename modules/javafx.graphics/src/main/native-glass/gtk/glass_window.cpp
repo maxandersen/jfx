@@ -49,6 +49,7 @@
 
 #include <algorithm>
 #include <math.h>
+#include <dlfcn.h>
 
 #define MOUSE_BACK_BTN 8
 #define MOUSE_FORWARD_BTN 9
@@ -394,11 +395,29 @@ void WindowContextBase::process_mouse_scroll(GdkEventScroll* event) {
     jdouble dx = 0;
     jdouble dy = 0;
 
+    bool wayland = !GDK_IS_X11_WINDOW(event->window);
+    if (wayland && event->direction != GDK_SCROLL_SMOOTH) {
+        // GTK 3.22+ may send an emulated wheel step alongside the smooth
+        // event. Keep real discrete events, including those from GTK 3.20.
+        using IsEmulated = gboolean (*)(GdkEvent*);
+        static auto isEmulated = reinterpret_cast<IsEmulated>(
+                dlsym(RTLD_DEFAULT, "gdk_event_get_pointer_emulated"));
+        if (isEmulated && isEmulated(reinterpret_cast<GdkEvent*>(event))) {
+            return;
+        }
+    }
+
     // converting direction to change in pixels
     switch (event->direction) {
 #if GTK_CHECK_VERSION(3, 4, 0)
         case GDK_SCROLL_SMOOTH:
-            //FIXME 3.4 ???
+            if (wayland) {
+                dx = -event->delta_x;
+                dy = -event->delta_y;
+                if (dx == 0 && dy == 0) {
+                    return; // Wayland axis stop
+                }
+            }
             break;
 #endif
         case GDK_SCROLL_UP:
