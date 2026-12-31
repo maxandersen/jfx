@@ -70,15 +70,19 @@ final class GtkRobot extends GlassRobot {
 
     protected native void _keyRelease(int code);
 
+    private static native boolean _isX11();
+
     public native void _mouseMove(int x, int y);
 
     @Override
     public void mouseMove(double x, double y) {
         Application.checkEventThread();
-        _mouseMove((int) x, (int) y);
-        if (XdgDesktopPortal.isRemoteDesktop() && ScreencastHelper.isAvailable()) {
-            // We still call _mouseMove on purpose to change the mouse position
-            // within the XWayland server so that we can retrieve it later.
+        boolean remote = XdgDesktopPortal.isRemoteDesktop() && ScreencastHelper.isAvailable();
+        // Keep XWayland's pointer in sync for getMouseX/Y, but never warp a native Wayland pointer.
+        if (!remote || _isX11()) {
+            _mouseMove((int) x, (int) y);
+        }
+        if (remote) {
             ScreencastHelper.remoteDesktopMouseMove((int) x, (int) y);
         }
     }

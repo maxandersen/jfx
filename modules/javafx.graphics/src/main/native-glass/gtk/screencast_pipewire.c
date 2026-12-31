@@ -1194,6 +1194,12 @@ static int getLettersScancode(gint gdk_keyval) {
         return -1;
     }
 
+    if (!GDK_IS_X11_DISPLAY(gdk_display_get_default())) {
+        // GDK Wayland adds 8 to the evdev code for the XKB keymap.
+        // NotifyKeyboardKeycode expects the original evdev code.
+        return keycode >= 8 ? keycode - 8 : -1;
+    }
+
     // Gdk keyval and Xlib keysym shares the same value for variables
     // This find_gdk_keycode_for_keyval > XKeycodeToKeysym trick
     // allows us to map the actual keyboard layout to QWERTY
