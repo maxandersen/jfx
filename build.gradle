@@ -5700,6 +5700,7 @@ compileTargets { t ->
                              "com/sun/glass/ui/gtk",
                              "com/sun/prism/es2/EGL*",
                              "com/sun/prism/es2/LinuxGL*",
+                             "com/sun/prism/es2/WaylandGL*",
                              "com/sun/prism/es2/X11GL*"
                              )
                 }

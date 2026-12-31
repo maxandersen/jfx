@@ -336,6 +336,7 @@ struct ContextInfoRec {
 extern int isExtensionSupported(const char *allExtensions, const char *extension);
 extern void extractVersionInfo(char *versionStr, int *numbers);
 extern void initializeCtxInfo(ContextInfo *ctxInfo);
+extern void deleteCtxInfo(ContextInfo *ctxInfo);
 extern void initializePixelFormatInfo(PixelFormatInfo *pfInfo);
 extern void initState(ContextInfo *ctxInfo);
 #ifdef LINUX

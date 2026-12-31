@@ -194,6 +194,12 @@ public class ES2Pipeline extends GraphicsPipeline {
             _default.dispose();
         }
         super.dispose();
+        glFactory.dispose();
+    }
+
+    @Override
+    public boolean isUploading() {
+        return glFactory.requiresUpload() || super.isUploading();
     }
 
     @Override

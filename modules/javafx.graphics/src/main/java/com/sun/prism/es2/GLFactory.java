@@ -64,6 +64,10 @@ abstract class GLFactory {
         if (PlatformUtil.isUnix()) {
             if (GlassPlatform.isMonocle()) {
                 factoryClassName = "com.sun.prism.es2.MonocleGLFactory";
+            } else if (PlatformUtil.isLinux() && !GlassPlatform.isHeadless()
+                    && Boolean.getBoolean("prism.waylandEGL")
+                    && "wayland".equals(System.getenv("GDK_BACKEND"))) {
+                factoryClassName = "com.sun.prism.es2.WaylandGLFactory";
             } else {
                 factoryClassName = "com.sun.prism.es2.X11GLFactory";
             }
@@ -197,6 +201,13 @@ abstract class GLFactory {
     boolean isNPOTSupported() {
         return (isGLExtensionSupported("GL_ARB_texture_non_power_of_two")
                     || isGLExtensionSupported("GL_OES_texture_npot"));
+    }
+
+    boolean requiresUpload() {
+        return false;
+    }
+
+    void dispose() {
     }
 
     abstract int getAdapterCount();
