@@ -109,7 +109,7 @@ public:
     virtual void setOnPreEdit(bool) = 0;
     virtual void commitIME(gchar *) = 0;
 
-    virtual void paint(void* data, jint width, jint height) = 0;
+    virtual void paint(void* data, jint width, jint height, jfloat scaleX, jfloat scaleY) = 0;
     virtual WindowGeometry get_geometry() = 0;
 
     virtual void show_system_menu(int x, int y) = 0;
@@ -233,7 +233,7 @@ public:
     void commitIME(gchar *);
     void updateCaretPos();
     void disableIME();
-    void paint(void*, jint, jint);
+    void paint(void*, jint, jint, jfloat, jfloat);
     GdkWindow *get_gdk_window();
     jobject get_jwindow();
     jobject get_jview();

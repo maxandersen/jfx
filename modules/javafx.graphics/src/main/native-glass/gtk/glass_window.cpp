@@ -48,6 +48,7 @@
 #include <string.h>
 
 #include <algorithm>
+#include <math.h>
 
 #define MOUSE_BACK_BTN 8
 #define MOUSE_FORWARD_BTN 9
@@ -503,9 +504,14 @@ void WindowContextBase::process_key(GdkEventKey* event) {
     }
 }
 
-void WindowContextBase::paint(void* data, jint width, jint height) {
+void WindowContextBase::paint(void* data, jint width, jint height, jfloat scaleX, jfloat scaleY) {
+    // X11 uses physical window coordinates. On Wayland a frame can arrive
+    // after a scale change, so use the scale of its pixels, not the current monitor.
+    if (GDK_IS_X11_WINDOW(gdk_window) || !(scaleX >= 1.0f && scaleY >= 1.0f)) {
+        scaleX = scaleY = 1.0f;
+    }
 #ifdef GLASS_GTK3
-    cairo_rectangle_int_t rect = {0, 0, width, height};
+    cairo_rectangle_int_t rect = {0, 0, (int)ceil(width / (double)scaleX), (int)ceil(height / (double)scaleY)};
     cairo_region_t *region = cairo_region_create_rectangle(&rect);
     gdk_window_begin_paint_region(gdk_window, region);
 #endif
@@ -517,6 +523,9 @@ void WindowContextBase::paint(void* data, jint width, jint height) {
             CAIRO_FORMAT_ARGB32,
             width, height, width * 4);
 
+    if (scaleX != 1.0f || scaleY != 1.0f) {
+        cairo_surface_set_device_scale(cairo_surface, scaleX, scaleY);
+    }
     applyShapeMask(data, width, height);
 
     cairo_set_source_surface(context, cairo_surface, 0, 0);
@@ -691,6 +700,16 @@ WindowFrameExtents WindowContextTop::normal_extents = {0, 0, 0, 0};
 WindowFrameExtents WindowContextTop::utility_extents = {0, 0, 0, 0};
 
 
+static void output_scale_changed(GtkWidget* widget, GParamSpec*, gpointer data) {
+    auto* ctx = static_cast<WindowContextTop*>(data);
+    jobject window = ctx->get_jwindow();
+    if (window) {
+        jfloat scale = gtk_widget_get_scale_factor(widget);
+        mainEnv->CallVoidMethod(window, jWindowNotifyScaleChanged, 1.0f, 1.0f, scale, scale);
+        CHECK_JNI_EXCEPTION(mainEnv)
+    }
+}
+
 static void event_realize(GtkWidget* self, gpointer user_data) {
     WindowContextTop *ctx = ((WindowContextTop *) user_data);
     ctx->process_realize();
@@ -749,6 +768,9 @@ WindowContextTop::WindowContextTop(jobject _jwindow, WindowContext* _owner, long
 
     gtk_widget = gtk_window_new(type == POPUP ? GTK_WINDOW_POPUP : GTK_WINDOW_TOPLEVEL);
     g_signal_connect(G_OBJECT(gtk_widget), "realize", G_CALLBACK(event_realize), this);
+    if (!GDK_IS_X11_DISPLAY(gdk_display_get_default())) {
+        g_signal_connect(gtk_widget, "notify::scale-factor", G_CALLBACK(output_scale_changed), this);
+    }
 
     if (gchar* app_name = get_application_name()) {
         gtk_window_set_wmclass(GTK_WINDOW(gtk_widget), app_name, app_name);

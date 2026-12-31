@@ -105,6 +105,8 @@ static GdkRectangle get_screen_workarea(GdkScreen *screen) {
 
 jfloat getUIScale(GdkScreen* screen) {
     jfloat uiScale;
+    // Wayland GDK already reports geometry and input in logical units.
+    if (!GDK_IS_X11_SCREEN(screen)) return 1.0f;
     if (OverrideUIScale > 0.0f) {
         uiScale = OverrideUIScale;
     } else {
@@ -154,6 +156,8 @@ static jobject createJavaScreen(JNIEnv* env, GdkScreen* screen, gint monitor_idx
     gdk_rectangle_intersect(&workArea, &monitor_geometry, &working_monitor_geometry);
 
     jfloat uiScale = getUIScale(screen);
+    jfloat outputScale = GDK_IS_X11_SCREEN(screen) ? uiScale
+            : gdk_screen_get_monitor_scale_factor(screen, monitor_idx);
 
 
     jint mx = monitor_geometry.x / uiScale;
@@ -196,7 +200,7 @@ static jobject createJavaScreen(JNIEnv* env, GdkScreen* screen, gint monitor_idx
                                      wx, wy, ww, wh,
 
                                      dpiX, dpiY,
-                                     uiScale, uiScale, uiScale, uiScale);
+                                     uiScale, uiScale, outputScale, outputScale);
 
     JNI_EXCEPTION_TO_CPP(env);
     return jScreen;

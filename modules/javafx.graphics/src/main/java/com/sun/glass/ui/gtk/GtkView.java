@@ -81,23 +81,30 @@ final class GtkView extends View {
     protected void _uploadPixels(long ptr, Pixels pixels) {
         Buffer data = pixels.getPixels();
         if (data.isDirect() == true) {
-            _uploadPixelsDirect(ptr, data, pixels.getWidth(), pixels.getHeight());
+            _uploadPixelsDirectScaled(ptr, data, pixels.getWidth(), pixels.getHeight(),
+                    pixels.getScaleX(), pixels.getScaleY());
         } else if (data.hasArray() == true) {
             if (pixels.getBytesPerComponent() == 1) {
                 ByteBuffer bytes = (ByteBuffer)data;
-                _uploadPixelsByteArray(ptr, bytes.array(), bytes.arrayOffset(), pixels.getWidth(), pixels.getHeight());
+                _uploadPixelsByteArrayScaled(ptr, bytes.array(), bytes.arrayOffset(), pixels.getWidth(), pixels.getHeight(),
+                        pixels.getScaleX(), pixels.getScaleY());
             } else {
                 IntBuffer ints = (IntBuffer)data;
-                _uploadPixelsIntArray(ptr, ints.array(), ints.arrayOffset(), pixels.getWidth(), pixels.getHeight());
+                _uploadPixelsIntArrayScaled(ptr, ints.array(), ints.arrayOffset(), pixels.getWidth(), pixels.getHeight(),
+                        pixels.getScaleX(), pixels.getScaleY());
             }
         } else {
             // gznote: what are the circumstances under which this can happen?
-            _uploadPixelsDirect(ptr, pixels.asByteBuffer(), pixels.getWidth(), pixels.getHeight());
+            _uploadPixelsDirectScaled(ptr, pixels.asByteBuffer(), pixels.getWidth(), pixels.getHeight(),
+                    pixels.getScaleX(), pixels.getScaleY());
         }
     }
-    private native void _uploadPixelsDirect(long viewPtr, Buffer pixels, int width, int height);
-    private native void _uploadPixelsByteArray(long viewPtr, byte[] pixels, int offset, int width, int height);
-    private native void _uploadPixelsIntArray(long viewPtr, int[] pixels, int offset, int width, int height);
+    private native void _uploadPixelsDirectScaled(long viewPtr, Buffer pixels,
+            int width, int height, float scaleX, float scaleY);
+    private native void _uploadPixelsByteArrayScaled(long viewPtr, byte[] pixels, int offset,
+            int width, int height, float scaleX, float scaleY);
+    private native void _uploadPixelsIntArrayScaled(long viewPtr, int[] pixels, int offset,
+            int width, int height, float scaleX, float scaleY);
 
     @Override
     protected native boolean _enterFullscreen(long ptr, boolean animate, boolean keepRatio, boolean hideCursor);

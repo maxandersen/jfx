@@ -66,6 +66,7 @@ jmethodID jViewNotifyInputMethodCandidateRelativePosRequest;
 jmethodID jViewNotifyMenu;
 jfieldID  jViewPtr;
 
+jmethodID jWindowNotifyScaleChanged;
 jmethodID jWindowNotifyResize;
 jmethodID jWindowNotifyMove;
 jmethodID jWindowNotifyDestroy;
@@ -242,6 +243,8 @@ JNI_OnLoad(JavaVM *jvm, void *reserved)
     if (env->ExceptionCheck()) return JNI_ERR;
 
     clazz = env->FindClass("com/sun/glass/ui/Window");
+    if (env->ExceptionCheck()) return JNI_ERR;
+    jWindowNotifyScaleChanged = env->GetMethodID(clazz, "notifyScaleChanged", "(FFFF)V");
     if (env->ExceptionCheck()) return JNI_ERR;
     jWindowNotifyResize = env->GetMethodID(clazz, "notifyResize", "(III)V");
     if (env->ExceptionCheck()) return JNI_ERR;

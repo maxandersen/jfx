@@ -177,11 +177,11 @@ JNIEXPORT void JNICALL Java_com_sun_glass_ui_gtk_GtkView__1scheduleRepaint
 
 /*
  * Class:     com_sun_glass_ui_gtk_GtkView
- * Method:    _uploadPixelsDirect
- * Signature: (JLjava/nio/Buffer;II)V
+ * Method:    _uploadPixelsDirectScaled
+ * Signature: (JLjava/nio/Buffer;IIFF)V
  */
-JNIEXPORT void JNICALL Java_com_sun_glass_ui_gtk_GtkView__1uploadPixelsDirect
-(JNIEnv *env, jobject jView, jlong ptr, jobject buffer, jint width, jint height)
+JNIEXPORT void JNICALL Java_com_sun_glass_ui_gtk_GtkView__1uploadPixelsDirectScaled
+(JNIEnv *env, jobject jView, jlong ptr, jobject buffer, jint width, jint height, jfloat scaleX, jfloat scaleY)
 {
     (void)jView;
 
@@ -192,17 +192,17 @@ JNIEXPORT void JNICALL Java_com_sun_glass_ui_gtk_GtkView__1uploadPixelsDirect
     if (view->current_window) {
         void *data = env->GetDirectBufferAddress(buffer);
 
-        view->current_window->paint(data, width, height);
+        view->current_window->paint(data, width, height, scaleX, scaleY);
     }
 }
 
 /*
  * Class:     com_sun_glass_ui_gtk_GtkView
- * Method:    _uploadPixelsIntArray
- * Signature:  (J[IIII)V
+ * Method:    _uploadPixelsIntArrayScaled
+ * Signature:  (J[IIIIFF)V
  */
-JNIEXPORT void JNICALL Java_com_sun_glass_ui_gtk_GtkView__1uploadPixelsIntArray
-  (JNIEnv * env, jobject obj, jlong ptr, jintArray array, jint offset, jint width, jint height)
+JNIEXPORT void JNICALL Java_com_sun_glass_ui_gtk_GtkView__1uploadPixelsIntArrayScaled
+  (JNIEnv * env, jobject obj, jlong ptr, jintArray array, jint offset, jint width, jint height, jfloat scaleX, jfloat scaleY)
 {
     (void)obj;
 
@@ -226,7 +226,7 @@ JNIEXPORT void JNICALL Java_com_sun_glass_ui_gtk_GtkView__1uploadPixelsIntArray
         int *data = NULL;
         data = (int*)env->GetPrimitiveArrayCritical(array, 0);
 
-        view->current_window->paint(data + offset, width, height);
+        view->current_window->paint(data + offset, width, height, scaleX, scaleY);
 
         env->ReleasePrimitiveArrayCritical(array, data, JNI_ABORT);
     }
@@ -234,11 +234,11 @@ JNIEXPORT void JNICALL Java_com_sun_glass_ui_gtk_GtkView__1uploadPixelsIntArray
 
 /*
  * Class:     com_sun_glass_ui_gtk_GtkView
- * Method:    _uploadPixelsByteArray
- * Signature:  (J[BIII)V
+ * Method:    _uploadPixelsByteArrayScaled
+ * Signature:  (J[BIIIFF)V
  */
-JNIEXPORT void JNICALL Java_com_sun_glass_ui_gtk_GtkView__1uploadPixelsByteArray
-  (JNIEnv * env, jobject obj, jlong ptr, jbyteArray array, jint offset, jint width, jint height)
+JNIEXPORT void JNICALL Java_com_sun_glass_ui_gtk_GtkView__1uploadPixelsByteArrayScaled
+  (JNIEnv * env, jobject obj, jlong ptr, jbyteArray array, jint offset, jint width, jint height, jfloat scaleX, jfloat scaleY)
 {
     (void)obj;
 
@@ -263,7 +263,7 @@ JNIEXPORT void JNICALL Java_com_sun_glass_ui_gtk_GtkView__1uploadPixelsByteArray
 
         data = (unsigned char*)env->GetPrimitiveArrayCritical(array, 0);
 
-        view->current_window->paint(data + offset, width, height);
+        view->current_window->paint(data + offset, width, height, scaleX, scaleY);
 
         env->ReleasePrimitiveArrayCritical(array, data, JNI_ABORT);
     }
