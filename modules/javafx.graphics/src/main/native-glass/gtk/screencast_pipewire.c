@@ -338,7 +338,7 @@ static void onStreamProcess(void *userdata) {
     );
 
     GdkRectangle captureArea = screen->captureArea;
-    GdkRectangle screenBounds = screen->bounds;
+    GdkRectangle screenBounds = screen->pixelBounds;
 
     GdkPixbuf *pixbuf = gdk_pixbuf_new_from_data(spaData.data,
                                                       GDK_COLORSPACE_RGB,
@@ -350,17 +350,17 @@ static void onStreamProcess(void *userdata) {
                                                       NULL,
                                                       NULL);
 
-    if (screen->bounds.width != streamWidth
-        || screen->bounds.height != streamHeight) {
+    if (screenBounds.width != streamWidth
+        || screenBounds.height != streamHeight) {
 
         DEBUG_SCREEN_PREFIX(screen, "scaling stream data %dx%d -> %dx%d\n",
                          streamWidth, streamHeight,
-                         screen->bounds.width, screen->bounds.height
+                         screenBounds.width, screenBounds.height
         );
 
         GdkPixbuf *scaled = gdk_pixbuf_scale_simple(pixbuf,
-                                                         screen->bounds.width,
-                                                         screen->bounds.height,
+                                                         screenBounds.width,
+                                                         screenBounds.height,
                                                          GDK_INTERP_BILINEAR);
 
         g_object_unref(pixbuf);
@@ -570,16 +570,16 @@ static gboolean checkScreen(int index, GdkRectangle requestedArea) {
 
     struct ScreenProps * screen = &screenSpace.screens[index];
 
-    int x1 = MAX(requestedArea.x, screen->bounds.x);
-    int y1 = MAX(requestedArea.y, screen->bounds.y);
+    int x1 = MAX(requestedArea.x, screen->pixelBounds.x);
+    int y1 = MAX(requestedArea.y, screen->pixelBounds.y);
 
     int x2 = MIN(
             requestedArea.x + requestedArea.width,
-            screen->bounds.x + screen->bounds.width
+            screen->pixelBounds.x + screen->pixelBounds.width
     );
     int y2 = MIN(
             requestedArea.y + requestedArea.height,
-            screen->bounds.y + screen->bounds.height
+            screen->pixelBounds.y + screen->pixelBounds.height
     );
 
     screen->shouldCapture = x2 > x1 && y2 > y1;
@@ -588,12 +588,10 @@ static gboolean checkScreen(int index, GdkRectangle requestedArea) {
         //in screen coords:
         GdkRectangle * captureArea = &(screen->captureArea);
 
-        captureArea->x = x1 - screen->bounds.x;
-        captureArea->y = y1 - screen->bounds.y;
+        captureArea->x = x1 - screen->pixelBounds.x;
+        captureArea->y = y1 - screen->pixelBounds.y;
         captureArea->width = x2 - x1;
         captureArea->height = y2 - y1;
-
-        screen->captureArea.x = x1 - screen->bounds.x;
     }
 
     DEBUG_SCREEN(screen);
@@ -630,7 +628,7 @@ static const struct pw_core_events coreEvents = {
  * @param requestedArea requested screenshot area
  * @return TRUE on success
  */
-static gboolean doLoop(GdkRectangle requestedArea) {
+static gboolean doLoop(GdkRectangle requestedArea, int scale) {
     gboolean isLoopLockTaken = FALSE;
     if (!pw.loop && !sessionClosed) {
         pw.loop = fp_pw_thread_loop_new("JFX Pipewire Thread", NULL);
@@ -700,6 +698,10 @@ static gboolean doLoop(GdkRectangle requestedArea) {
         }
 
         DEBUG_SCREEN_PREFIX(screen, "@@@ adding screen %i\n", i);
+        screen->pixelBounds = (GdkRectangle) {
+            screen->bounds.x * scale, screen->bounds.y * scale,
+            screen->bounds.width * scale, screen->bounds.height * scale
+        };
         if (checkScreen(i, requestedArea)) {
             if (!connectStream(i)){
                 goto fail;
@@ -933,7 +935,7 @@ static void arrayToRectangles(JNIEnv *env,
 
 static int makeScreencast(
         const gchar *token,
-        GdkRectangle *requestedArea,
+        GdkRectangle *requestedArea, int scale,
         GdkRectangle *affectedScreenBounds,
         gint affectedBoundsLength
 ) {
@@ -941,7 +943,7 @@ static int makeScreencast(
         return pw.pwFd;
     }
 
-    if (!doLoop(*requestedArea)) {
+    if (!doLoop(*requestedArea, scale)) {
         return RESULT_ERROR;
     }
 
@@ -970,10 +972,10 @@ JNIEXPORT void JNICALL Java_com_sun_glass_ui_gtk_screencast_ScreencastHelper_clo
 
 /*
  * Class:     com_sun_glass_ui_gtk_screencast_ScreencastHelper
- * Method:    getRGBPixelsImpl
- * Signature: (IIII[I[ILjava/lang/String;)I
+ * Method:    getScaledRGBPixelsImpl
+ * Signature: (IIII[I[IILjava/lang/String;)I
  */
-JNIEXPORT jint JNICALL Java_com_sun_glass_ui_gtk_screencast_ScreencastHelper_getRGBPixelsImpl(
+JNIEXPORT jint JNICALL Java_com_sun_glass_ui_gtk_screencast_ScreencastHelper_getScaledRGBPixelsImpl(
         JNIEnv *env,
         jclass cls,
         jint jx,
@@ -981,7 +983,7 @@ JNIEXPORT jint JNICALL Java_com_sun_glass_ui_gtk_screencast_ScreencastHelper_get
         jint jwidth,
         jint jheight,
         jintArray pixelArray,
-        jintArray affectedScreensBoundsArray,
+        jintArray affectedScreensBoundsArray, jint scale,
         jstring jtoken
 ) {
     jsize boundsLen = 0;
@@ -1015,7 +1017,7 @@ JNIEXPORT jint JNICALL Java_com_sun_glass_ui_gtk_screencast_ScreencastHelper_get
     );
 
     int attemptResult = makeScreencast(
-        token, &requestedArea, affectedScreenBounds, affectedBoundsLength);
+        token, &requestedArea, scale, affectedScreenBounds, affectedBoundsLength);
 
     if (attemptResult) {
         if (attemptResult == RESULT_DENIED) {
@@ -1025,7 +1027,7 @@ JNIEXPORT jint JNICALL Java_com_sun_glass_ui_gtk_screencast_ScreencastHelper_get
         DEBUG_SCREENCAST("Screencast attempt failed with %i, re-trying...\n",
                          attemptResult);
         attemptResult = makeScreencast(
-            token, &requestedArea, affectedScreenBounds, affectedBoundsLength);
+            token, &requestedArea, scale, affectedScreenBounds, affectedBoundsLength);
         if (attemptResult) {
             releaseToken(env, jtoken, token);
             return attemptResult;
@@ -1038,7 +1040,7 @@ JNIEXPORT jint JNICALL Java_com_sun_glass_ui_gtk_screencast_ScreencastHelper_get
         struct ScreenProps * screenProps = &screenSpace.screens[i];
 
         if (screenProps->shouldCapture) {
-            GdkRectangle bounds = screenProps->bounds;
+            GdkRectangle bounds = screenProps->pixelBounds;
             GdkRectangle captureArea  = screenProps->captureArea;
             DEBUG_SCREEN_PREFIX(screenProps,
                                 "@@@ copying screen data %i, captureData %p\n"
@@ -1061,12 +1063,12 @@ JNIEXPORT jint JNICALL Java_com_sun_glass_ui_gtk_screencast_ScreencastHelper_get
 
             if (screenProps->captureDataPixbuf) {
                 for (int y = 0; y < captureArea.height; y++) {
-                    jsize preY = (requestedArea.y > screenProps->bounds.y)
+                    jsize preY = (requestedArea.y > bounds.y)
                             ? 0
-                            : screenProps->bounds.y - requestedArea.y;
-                    jsize preX = (requestedArea.x > screenProps->bounds.x)
+                            : bounds.y - requestedArea.y;
+                    jsize preX = (requestedArea.x > bounds.x)
                             ? 0
-                            : screenProps->bounds.x - requestedArea.x;
+                            : bounds.x - requestedArea.x;
                     jsize start = jwidth * (preY + y) + preX;
 
                     jsize len = captureArea.width;

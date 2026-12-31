@@ -93,10 +93,10 @@ public final class ScreencastHelper {
 
     private static native boolean loadPipewire(int method, boolean isDebug);
 
-    private static native int getRGBPixelsImpl(
+    private static native int getScaledRGBPixelsImpl(
             int x, int y, int width, int height,
             int[] pixelArray,
-            int[] affectedScreensBoundsArray,
+            int[] affectedScreensBoundsArray, int scale,
             String token
     );
 
@@ -148,7 +148,16 @@ public final class ScreencastHelper {
 
         timerCloseSessionRestart();
 
-        Rectangle captureArea = new Rectangle(x, y, width, height);
+        // GlassRobot requests physical pixels at the primary output scale.
+        // Portal permissions and stream positions use logical coordinates on
+        // Wayland. X11 already uses physical coordinates (both scales match).
+        Screen primary = Screen.getMainScreen();
+        int scale = Math.max(1, Math.round(primary.getRecommendedOutputScaleX() / primary.getPlatformScaleX()));
+        int left = Math.floorDiv(x, scale);
+        int top = Math.floorDiv(y, scale);
+        Rectangle captureArea = new Rectangle(left, top,
+                (int) (Math.ceilDiv((long) x + width, scale) - left),
+                (int) (Math.ceilDiv((long) y + height, scale) - top));
 
         List<Rectangle> affectedScreenBounds = getSystemScreensBounds()
                 .stream()
@@ -182,10 +191,10 @@ public final class ScreencastHelper {
                 .toArray();
 
         for (TokenItem tokenItem : tokensForRectangle) {
-            retVal = getRGBPixelsImpl(
+            retVal = getScaledRGBPixelsImpl(
                     x, y, width, height,
                     pixelArray,
-                    affectedScreenBoundsArray,
+                    affectedScreenBoundsArray, scale,
                     tokenItem.token
             );
 
@@ -200,10 +209,10 @@ public final class ScreencastHelper {
 
         // we do not have a saved token or it did not work,
         // try without the token to show the system's permission request window
-        retVal = getRGBPixelsImpl(
+        retVal = getScaledRGBPixelsImpl(
                 x, y, width, height,
                 pixelArray,
-                affectedScreenBoundsArray,
+                affectedScreenBoundsArray, scale,
                 null
         );
 

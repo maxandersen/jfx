@@ -48,6 +48,7 @@ struct ScreenProps {
     guint32 id;
     GdkRectangle bounds;
 
+    GdkRectangle pixelBounds; // Capture coordinates, separate from portal permissions
     GdkRectangle captureArea;
     struct PwStreamData *data;
 

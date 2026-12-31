@@ -43,7 +43,10 @@ public class XdgDesktopPortal {
 
     static {
         String waylandDisplay = System.getenv("WAYLAND_DISPLAY");
-        boolean isOnWayland = waylandDisplay != null && !waylandDisplay.isBlank();
+        // Native clients can use the default wayland-0 socket without
+        // WAYLAND_DISPLAY. Keep detecting XWayland via the display variable.
+        boolean isOnWayland = "wayland".equals(System.getenv("GDK_BACKEND"))
+                || (waylandDisplay != null && !waylandDisplay.isBlank());
 
         String defaultMethod = METHOD_GTK;
         if (isOnWayland) {

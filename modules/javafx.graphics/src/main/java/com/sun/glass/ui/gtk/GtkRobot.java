@@ -143,8 +143,8 @@ final class GtkRobot extends GlassRobot {
     public Color getPixelColor(double x, double y) {
         Application.checkEventThread();
         Screen mainScreen = Screen.getMainScreen();
-        x = (int) Math.floor((x + 0.5) * mainScreen.getPlatformScaleX());
-        y = (int) Math.floor((y + 0.5) * mainScreen.getPlatformScaleY());
+        x = (int) Math.floor((x + 0.5) * mainScreen.getRecommendedOutputScaleX());
+        y = (int) Math.floor((y + 0.5) * mainScreen.getRecommendedOutputScaleY());
         int[] result = new int[1];
         if ((XdgDesktopPortal.isScreencast()
                 || XdgDesktopPortal.isRemoteDesktop()) && ScreencastHelper.isAvailable()) {
