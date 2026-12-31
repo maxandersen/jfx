@@ -132,6 +132,11 @@ class X11GLFactory extends GLFactory {
     @Override
     boolean initialize(Class psClass, Attributes attrs) {
 
+        // GTK Wayland surfaces cannot be used with GLX, even if DISPLAY is also set.
+        if ("wayland".equals(System.getenv("GDK_BACKEND"))) {
+            return false;
+        }
+
         // holds the list of attributes to be translated for native call
         int attrArr[] = new int[GLPixelFormat.Attributes.NUM_ITEMS];
 

@@ -131,7 +131,14 @@ JNIEXPORT void JNICALL Java_com_sun_glass_ui_gtk_GtkApplication__1initGTK
     init_threads();
 
     gdk_threads_enter();
-    gtk_init(NULL, NULL);
+    if (!gtk_init_check(NULL, NULL)) {
+        gdk_threads_leave();
+        jclass uoe = env->FindClass("java/lang/UnsupportedOperationException");
+        if (uoe != nullptr) {
+            env->ThrowNew(uoe, "Unable to open the GTK display");
+        }
+        return;
+    }
 
     checkGtkVersion(env, version);
 }
@@ -157,6 +164,9 @@ JNIEXPORT jint JNICALL Java_com_sun_glass_ui_gtk_GtkApplication__1queryLibrary
     (void)suggestedVersion;
     (void)verbose;
 
+    if (g_strcmp0(g_getenv("GDK_BACKEND"), "wayland") == 0) {
+        return com_sun_glass_ui_gtk_GtkApplication_QUERY_USE_CURRENT;
+    }
     Display *display = XOpenDisplay(NULL);
     if (display == NULL) {
         return com_sun_glass_ui_gtk_GtkApplication_QUERY_NO_DISPLAY;
@@ -181,7 +191,8 @@ JNIEXPORT void JNICALL Java_com_sun_glass_ui_gtk_GtkApplication__1init
     process_events_prev = (GdkEventFunc) handler;
     disableGrab = (gboolean) _disableGrab;
 
-    glass_gdk_x11_display_set_window_scale(gdk_display_get_default(), 1);
+    if (GDK_IS_X11_DISPLAY(gdk_display_get_default()))
+        glass_gdk_x11_display_set_window_scale(gdk_display_get_default(), 1);
     gdk_event_handler_set(process_events, NULL, NULL);
 
     GdkScreen *default_gdk_screen = gdk_screen_get_default();
@@ -509,6 +520,7 @@ static void process_events(GdkEvent* event, gpointer data)
                     break;
                 case GDK_EXPOSE:
                 case GDK_DAMAGE:
+                    if (!GDK_IS_X11_WINDOW(window) && event->type == GDK_EXPOSE) gtk_main_do_event(event);
                     ctx->process_expose(&event->expose);
                     break;
                 case GDK_WINDOW_STATE:

@@ -525,6 +525,10 @@ void WindowContextBase::paint(void* data, jint width, jint height) {
 
 #ifdef GLASS_GTK3
     gdk_window_end_paint(gdk_window);
+    if (!GDK_IS_X11_WINDOW(gdk_window)) {
+        GdkFrameClock *clock = gdk_window_get_frame_clock(gdk_window);
+        if (clock) gdk_frame_clock_request_phase(clock, GDK_FRAME_CLOCK_PHASE_AFTER_PAINT);
+    }
     cairo_region_destroy(region);
 #endif
 
@@ -762,14 +766,14 @@ WindowContextTop::WindowContextTop(jobject _jwindow, WindowContext* _owner, long
         gtk_window_set_type_hint(GTK_WINDOW(gtk_widget), GDK_WINDOW_TYPE_HINT_UTILITY);
     }
 
-    const char* wm_name = gdk_x11_screen_get_window_manager_name(gdk_screen_get_default());
+    const char* wm_name = GDK_IS_X11_SCREEN(gdk_screen_get_default()) ? gdk_x11_screen_get_window_manager_name(gdk_screen_get_default()) : NULL;
     wmanager = (g_strcmp0("Compiz", wm_name) == 0) ? COMPIZ : UNKNOWN;
 
 //    glong xdisplay = (glong)mainEnv->GetStaticLongField(jApplicationCls, jApplicationDisplay);
 //    gint  xscreenID = (gint)mainEnv->GetStaticIntField(jApplicationCls, jApplicationScreen);
     glong xvisualID = (glong)mainEnv->GetStaticLongField(jApplicationCls, jApplicationVisualID);
 
-    if (xvisualID != 0) {
+    if (xvisualID != 0 && GDK_IS_X11_SCREEN(gdk_screen_get_default())) {
         GdkVisual *visual = gdk_x11_screen_lookup_visual(gdk_screen_get_default(), xvisualID);
         glass_gtk_window_configure_from_visual(gtk_widget, visual);
     }
@@ -800,6 +804,7 @@ void WindowContextTop::detach_from_java() {
 }
 
 void WindowContextTop::request_frame_extents() {
+    if (!GDK_IS_X11_WINDOW(gdk_window)) return;
     Display *display = GDK_DISPLAY_XDISPLAY(gdk_window_get_display(gdk_window));
     static Atom rfeAtom = XInternAtom(display, "_NET_REQUEST_FRAME_EXTENTS", False);
 

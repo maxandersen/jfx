@@ -542,7 +542,7 @@ JNIEXPORT jlong JNICALL Java_com_sun_glass_ui_gtk_GtkWindow__1getNativeWindowImp
         return 0;
     }
 
-    return GDK_WINDOW_XID(win);
+    return GDK_IS_X11_WINDOW(win) ? GDK_WINDOW_XID(win) : 0;
 }
 
 } // extern "C"

@@ -655,6 +655,7 @@ static Bool isXkbAvailable(Display *display) {
   * in Gdk.
   */
  static gint get_current_keyboard_group() {
+     if (!GDK_IS_X11_DISPLAY(gdk_display_get_default())) return -1;
      Display* display = gdk_x11_display_get_xdisplay(gdk_display_get_default());
      if (isXkbAvailable(display)) {
          XkbStateRec xkbState;
@@ -672,6 +673,9 @@ static Bool isXkbAvailable(Display *display) {
 JNIEXPORT jint JNICALL Java_com_sun_glass_ui_gtk_GtkApplication__1isKeyLocked
   (JNIEnv * env, jobject obj, jint keyCode)
 {
+    if (!GDK_IS_X11_DISPLAY(gdk_display_get_default())) {
+        return com_sun_glass_events_KeyEvent_KEY_LOCK_UNKNOWN;
+    }
     Display* display = gdk_x11_display_get_xdisplay(gdk_display_get_default());
     if (!isXkbAvailable(display)) {
         return com_sun_glass_events_KeyEvent_KEY_LOCK_UNKNOWN;

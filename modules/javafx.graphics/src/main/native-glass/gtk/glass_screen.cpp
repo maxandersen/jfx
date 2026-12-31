@@ -136,7 +136,9 @@ jfloat getUIScale(GdkScreen* screen) {
 
 static jobject createJavaScreen(JNIEnv* env, GdkScreen* screen, gint monitor_idx)
 {
-    GdkRectangle workArea = get_screen_workarea(screen);
+    GdkRectangle workArea;
+    if (GDK_IS_X11_SCREEN(screen)) workArea = get_screen_workarea(screen);
+    else gdk_screen_get_monitor_workarea(screen, monitor_idx, &workArea);
     LOG4("Work Area: x:%d, y:%d, w:%d, h:%d\n", workArea.x, workArea.y, workArea.width, workArea.height);
 
     GdkRectangle monitor_geometry;
